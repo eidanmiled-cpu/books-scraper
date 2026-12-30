@@ -1,22 +1,22 @@
 import requests
 import pandas as pd
 from bs4 import BeautifulSoup
+from openpyxl.workbook import Workbook
 
-# 1. Récupérer la page
-url = "https://books.toscrape.com"
-response = requests.get(url, timeout=10)
-response.raise_for_status()
+url_html = ""
+for k in range(1, 51):
+    url = f"https://books.toscrape.com/catalogue/page-{k}.html"
+    url_page = requests.get(url, timeout=10)
+    url_html += url_page.text
 
-# 2. Lire le HTML
-soup = BeautifulSoup(response.content, "html.parser")
+soup = BeautifulSoup(url_html, "html.parser")
+prix = soup.find_all(class_="price_color")
+prix_text = [p.get_text(strip=True) for p in prix]
+prix_floats = [float(p.replace("Â£", "").strip()) for p in prix_text]
 
-# 3. Extraire le titre complet et le prix de chaque livre
 tableau = [["Nom", "Prix"]]
-for a, p in zip(soup.select("h3 a"), soup.find_all(class_="price_color")):
-    tableau.append([a.get("title"), p.get_text(strip=True)])
+for a, p in zip(soup.select("h3 a"), prix_floats):
+    tableau.append([a.get("title"), p])
 
-# 4. Mettre dans un DataFrame et exporter en Excel
 df = pd.DataFrame(tableau[1:], columns=tableau[0])
 df.to_excel("livres.xlsx", index=False)
-
-print(df)
